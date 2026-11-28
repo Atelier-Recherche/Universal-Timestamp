@@ -8,7 +8,7 @@ import {
 	TranscriptParagraph,
 	TranscriptSegment
 } from './transcript';
-import type RecordingIndicatorPlugin from './main';
+import type UniversalTimestampPlugin from './main';
 
 export const TRANSCRIPT_VIEW_TYPE = 'universal-timestamp-transcript';
 
@@ -16,7 +16,7 @@ const WINDOW_RADIUS = 60;
 const SAVE_DEBOUNCE_MS = 700;
 
 export class TranscriptView extends ItemView {
-	private plugin: RecordingIndicatorPlugin;
+	private plugin: UniversalTimestampPlugin;
 	private transcriptFile: TFile | null = null;
 	private segments: TranscriptSegment[] = [];
 	private paragraphs: TranscriptParagraph[] = [];
@@ -32,7 +32,7 @@ export class TranscriptView extends ItemView {
 	private isSaving = false;
 	sourceNotePath: string | null = null;
 
-	constructor(leaf: WorkspaceLeaf, plugin: RecordingIndicatorPlugin) {
+	constructor(leaf: WorkspaceLeaf, plugin: UniversalTimestampPlugin) {
 		super(leaf);
 		this.plugin = plugin;
 	}

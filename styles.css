@@ -46,33 +46,33 @@
 }
 
 /* Paramètres du plugin */
-.recording-indicator-settings {
+.universal-timestamp-settings {
     padding: 20px;
 }
 
-.recording-indicator-settings h2 {
+.universal-timestamp-settings h2 {
     color: var(--text-accent);
     border-bottom: 2px solid var(--background-modifier-border);
     padding-bottom: 8px;
     margin-bottom: 20px;
 }
 
-.recording-indicator-settings h3 {
+.universal-timestamp-settings h3 {
     color: var(--text-muted);
     margin-top: 30px;
     margin-bottom: 15px;
 }
 
-.recording-indicator-settings ul {
+.universal-timestamp-settings ul {
     margin-left: 20px;
 }
 
-.recording-indicator-settings li {
+.universal-timestamp-settings li {
     margin-bottom: 8px;
     line-height: 1.5;
 }
 
-.recording-indicator-settings code {
+.universal-timestamp-settings code {
     background-color: var(--background-modifier-accent);
     padding: 2px 6px;
     border-radius: 3px;
@@ -274,10 +274,6 @@
 .theme-dark .ut-transcript-chunk-active {
     background: rgba(255, 200, 50, 0.35);
     box-shadow: 0 0 0 1px rgba(255, 200, 50, 0.4);
-}
-
-.ut-transcript-chunk-active.ut-transcript-chunk-sync {
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ut-transcript-load-more {

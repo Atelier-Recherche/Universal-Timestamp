@@ -41,7 +41,7 @@
 
 Ein Obsidian-Plugin zum Notieren während einer aufgenommenen Session (Audio oder Video) mit **universellen Zeitstempeln** auf Basis der Systemuhr. Nach dem Import der Aufnahme werden die Stempel in klickbare `#t=`-Links umgewandelt.
 
-> **Hinweis**: Das Plugin zeichnet kein Audio auf. Es konzentriert sich auf Notizen und Zeitsynchronisation mit einer externen Aufnahme. Unter Android eignet sich [android-audio-recorder](https://gitlab.com/axet/android-audio-recorder) gut zum Aufnehmen.
+> **Hinweis**: Das Plugin zeichnet kein Audio auf. Es konzentriert sich auf Notizen und Zeitsynchronisation mit einer externen Aufnahme. Unter Android eignet sich [PlanRecorder](https://github.com/Atelier-Recherche/PlanRecorder) (entwickelt von l’Atelier) gut zum Aufnehmen.
 
 ## 🌟 Funktionen
 

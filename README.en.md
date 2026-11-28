@@ -41,7 +41,7 @@
 
 An Obsidian plugin for taking notes during a recorded session (audio or video) by generating **universal timestamps** based on the system clock. Once the recording is imported, timestamps are converted into clickable `#t=` links.
 
-> **Note**: the plugin does not record audio. It focuses on note-taking and time sync with an external recording. On Android, [android-audio-recorder](https://gitlab.com/axet/android-audio-recorder) works well for recording.
+> **Note**: the plugin does not record audio. It focuses on note-taking and time sync with an external recording. On Android, [PlanRecorder](https://github.com/Atelier-Recherche/PlanRecorder) (developed by l’Atelier) works well for recording.
 
 ## 🌟 Features
 

@@ -1,10 +1,10 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
-import RecordingIndicatorPlugin from './main';
+import UniversalTimestampPlugin from './main';
 
-export class RecordingIndicatorSettingTab extends PluginSettingTab {
-	plugin: RecordingIndicatorPlugin;
+export class UniversalTimestampSettingTab extends PluginSettingTab {
+	plugin: UniversalTimestampPlugin;
 
-	constructor(app: App, plugin: RecordingIndicatorPlugin) {
+	constructor(app: App, plugin: UniversalTimestampPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
@@ -13,7 +13,7 @@ export class RecordingIndicatorSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 
 		containerEl.empty();
-		containerEl.addClass('recording-indicator-settings');
+		containerEl.addClass('universal-timestamp-settings');
 
 		containerEl.createEl('h2', { text: 'Horodatages universels' });
 

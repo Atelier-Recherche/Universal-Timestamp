@@ -40,7 +40,7 @@
 
 Un plugin de Obsidian para tomar notas durante una sesión grabada (audio o vídeo) generando **marcas temporales universales** basadas en el reloj del sistema. Una vez importada la grabación, las marcas se convierten en enlaces `#t=` clicables.
 
-> **Nota**: el plugin no graba audio. Se centra en la toma de notas y la sincronización temporal con una grabación externa. En Android, [android-audio-recorder](https://gitlab.com/axet/android-audio-recorder) sirve bien para grabar.
+> **Nota**: el plugin no graba audio. Se centra en la toma de notas y la sincronización temporal con una grabación externa. En Android, [PlanRecorder](https://github.com/Atelier-Recherche/PlanRecorder) (desarrollado por l’Atelier) sirve bien para grabar.
 
 ## 🌟 Funciones
 

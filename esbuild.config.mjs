@@ -18,7 +18,7 @@ const copyPlugin = {
 	name: 'copy-to-obsidian',
 	setup(build) {
 		build.onEnd(async () => {
-			const destDir = "D:\\Notes\\.obsidian\\plugins\\Universal Timestamp";
+			const destDir = "D:\\Notes\\.obsidian\\plugins\\universal-timestamp";
 
 			try {
 				if (!fs.existsSync(destDir)) {

@@ -41,7 +41,7 @@
 
 Plugin Obsidian pour prendre des notes pendant une session enregistrée (audio ou vidéo) en générant des **horodatages universels** basés sur l’horloge système. Une fois l’enregistrement importé, les horodatages sont convertis en liens `#t=` cliquables.
 
-> **Note** : le plugin n’enregistre pas l’audio. Il se concentre sur la prise de notes et la synchronisation temporelle avec un enregistrement externe. Sur Android, [android-audio-recorder](https://gitlab.com/axet/android-audio-recorder) convient bien pour l’enregistrement.
+> **Note** : le plugin n’enregistre pas l’audio. Il se concentre sur la prise de notes et la synchronisation temporelle avec un enregistrement externe. Sur Android, [PlanRecorder](https://github.com/Atelier-Recherche/PlanRecorder) (développé par l’Atelier) convient bien pour l’enregistrement.
 
 ## 🌟 Fonctionnalités
 

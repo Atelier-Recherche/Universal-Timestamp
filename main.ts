@@ -1,5 +1,5 @@
-import { Plugin, Editor, MarkdownView, Notice, TFile, App, Modal, Setting, normalizePath, CachedMetadata, setIcon, MarkdownPostProcessorContext, MarkdownRenderChild, editorLivePreviewField, WorkspaceLeaf } from 'obsidian';
-import { RecordingIndicatorSettingTab } from './settings';
+import { Plugin, Editor, MarkdownView, Notice, TFile, App, Modal, Setting, normalizePath, CachedMetadata, setIcon, MarkdownPostProcessorContext, MarkdownRenderChild, WorkspaceLeaf } from 'obsidian';
+import { UniversalTimestampSettingTab } from './settings';
 import { Decoration, DecorationSet, EditorView, keymap, PluginValue, ViewPlugin, ViewUpdate, WidgetType } from '@codemirror/view';
 import { RangeSetBuilder, Prec } from '@codemirror/state';
 import { TranscriptCache, transcriptBasenamesForAudio } from './transcript';
@@ -7,7 +7,7 @@ import { TRANSCRIPT_VIEW_TYPE, TranscriptView } from './transcript-view';
 
 export type TimecodeClickMode = 'audio' | 'transcript' | 'both' | 'dual_buttons';
 
-export interface RecordingIndicatorSettings {
+export interface UniversalTimestampSettings {
 	showNotifications: boolean;
 	showSeconds: boolean;
 	timecodeFormat: string;
@@ -37,7 +37,7 @@ interface PlaceholderMatch {
 	isoTime: string;
 }
 
-const DEFAULT_SETTINGS: RecordingIndicatorSettings = {
+const DEFAULT_SETTINGS: UniversalTimestampSettings = {
 	showNotifications: true,
 	showSeconds: true,
 	timecodeFormat: '[{time}]',
@@ -68,7 +68,7 @@ const AUDIO_EXTENSIONS = new Set([
 ]);
 
 class LinkRecordingModal extends Modal {
-	private plugin: RecordingIndicatorPlugin;
+	private plugin: UniversalTimestampPlugin;
 	private onSubmit: (file: TFile, startTime: Date, transcriptFile: TFile | null) => void;
 	private audioFiles: TFile[];
 	private transcriptFiles: TFile[];
@@ -80,7 +80,7 @@ class LinkRecordingModal extends Modal {
 
 	constructor(
 		app: App,
-		plugin: RecordingIndicatorPlugin,
+		plugin: UniversalTimestampPlugin,
 		onSubmit: (file: TFile, startTime: Date, transcriptFile: TFile | null) => void,
 		presetFile?: TFile | null,
 		fileLocked: boolean = false
@@ -106,7 +106,7 @@ class LinkRecordingModal extends Modal {
 	onOpen() {
 		const { contentEl } = this;
 		contentEl.empty();
-		contentEl.addClass('recording-link-modal');
+		contentEl.addClass('universal-timestamp-modal');
 
 		contentEl.createEl('h2', { text: 'Associer un enregistrement' });
 
@@ -262,14 +262,14 @@ class AssociationPromptModal extends Modal {
 }
 
 class TimecodeWidget extends MarkdownRenderChild {
-	private plugin: RecordingIndicatorPlugin;
+	private plugin: UniversalTimestampPlugin;
 	private isoTime: string;
 	private sourcePath: string;
 	private adjustmentSeconds: number;
 
 	constructor(
 		containerEl: HTMLElement,
-		plugin: RecordingIndicatorPlugin,
+		plugin: UniversalTimestampPlugin,
 		isoTime: string,
 		sourcePath: string
 	) {
@@ -356,10 +356,9 @@ class TimecodeWidget extends MarkdownRenderChild {
 
 class TimecodeWidgetCM extends WidgetType {
 	constructor(
-		private plugin: RecordingIndicatorPlugin,
+		private plugin: UniversalTimestampPlugin,
 		private isoTime: string,
-		private sourcePath: string,
-		private fullMatch: string
+		private sourcePath: string
 	) {
 		super();
 	}
@@ -437,7 +436,7 @@ class TimecodeWidgetCM extends WidgetType {
 
 class TimecodeLinkActionsWidgetCM extends WidgetType {
 	constructor(
-		private plugin: RecordingIndicatorPlugin,
+		private plugin: UniversalTimestampPlugin,
 		private sourcePath: string,
 		private audioPath: string,
 		private offsetSeconds: number
@@ -467,8 +466,8 @@ class TimecodeLinkActionsViewPlugin implements PluginValue {
 	decorations: DecorationSet;
 
 	constructor(
-		private view: EditorView,
-		private plugin: RecordingIndicatorPlugin
+		view: EditorView,
+		private plugin: UniversalTimestampPlugin
 	) {
 		this.decorations = this.buildDecorations(view);
 	}
@@ -531,8 +530,8 @@ class TimecodeViewPlugin implements PluginValue {
 	decorations: DecorationSet;
 
 	constructor(
-		private view: EditorView,
-		private plugin: RecordingIndicatorPlugin
+		view: EditorView,
+		private plugin: UniversalTimestampPlugin
 	) {
 		this.decorations = this.buildDecorations(view);
 	}
@@ -567,7 +566,7 @@ class TimecodeViewPlugin implements PluginValue {
 				const sourcePath = activeView?.file?.path || '';
 
 				const widget = Decoration.replace({
-					widget: new TimecodeWidgetCM(this.plugin, isoTime, sourcePath, match[0]),
+					widget: new TimecodeWidgetCM(this.plugin, isoTime, sourcePath),
 					inclusive: false
 				});
 
@@ -579,7 +578,7 @@ class TimecodeViewPlugin implements PluginValue {
 	}
 }
 
-const createTimecodeViewPlugin = (plugin: RecordingIndicatorPlugin) => {
+const createTimecodeViewPlugin = (plugin: UniversalTimestampPlugin) => {
 	return ViewPlugin.fromClass(
 		class extends TimecodeViewPlugin {
 			constructor(view: EditorView) {
@@ -592,7 +591,7 @@ const createTimecodeViewPlugin = (plugin: RecordingIndicatorPlugin) => {
 	);
 };
 
-const createTimecodeLinkActionsViewPlugin = (plugin: RecordingIndicatorPlugin) => {
+const createTimecodeLinkActionsViewPlugin = (plugin: UniversalTimestampPlugin) => {
 	return ViewPlugin.fromClass(
 		class extends TimecodeLinkActionsViewPlugin {
 			constructor(view: EditorView) {
@@ -666,8 +665,8 @@ const timecodeAtomicDeleteKeymap = Prec.high(
 	])
 );
 
-export default class RecordingIndicatorPlugin extends Plugin {
-	settings: RecordingIndicatorSettings;
+export default class UniversalTimestampPlugin extends Plugin {
+	settings: UniversalTimestampSettings;
 	transcriptCache = new TranscriptCache(this.app);
 	lastTranscriptOffset = 0;
 	private promptedAssociations = new Set<string>();
@@ -677,7 +676,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 	private styledRoots = new WeakSet<ShadowRoot>();
 	private shadowPatchApplied = false;
 	private originalAttachShadow: (typeof Element.prototype.attachShadow) | null = null;
-	private cacheSeeded = false;
 	private modifyTimeout: NodeJS.Timeout | null = null;
 	private pluginStartTime: number = Date.now();
 
@@ -700,7 +698,7 @@ export default class RecordingIndicatorPlugin extends Plugin {
 		await this.loadSettings();
 		this.pluginStartTime = Date.now();
 
-		this.addSettingTab(new RecordingIndicatorSettingTab(this.app, this));
+		this.addSettingTab(new UniversalTimestampSettingTab(this.app, this));
 
 	this.addCommand({
 		id: 'insert-universal-timestamp',
@@ -839,12 +837,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 	}
 
 	getAudioFiles(): TFile[] {
-		// Utiliser le cache si disponible pour éviter de scanner tous les fichiers
-		if (this.cacheSeeded && this.resourcePathCache.size > 0) {
-			// Si le cache est déjà rempli, on peut l'utiliser partiellement
-			// Mais pour getAudioFiles(), on doit retourner tous les fichiers audio
-			// donc on garde le scan complet mais seulement quand nécessaire
-		}
 		return this.app.vault.getFiles().filter((file) => this.isAudioFile(file));
 	}
 
@@ -1642,16 +1634,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 		return this.settings.timecodeClickMode;
 	}
 
-	shouldSeekAudioOnTimecodeClick(): boolean {
-		const mode = this.getEffectiveTimecodeClickMode();
-		return this.settings.seekTimecodeInPagePlayer && (mode === 'audio' || mode === 'both');
-	}
-
-	shouldOpenTranscriptOnTimecodeClick(): boolean {
-		const mode = this.getEffectiveTimecodeClickMode();
-		return this.settings.enableTranscriptLinking && (mode === 'transcript' || mode === 'both');
-	}
-
 	/**
 	 * Positionne la lecture du lecteur de la note à offsetSeconds. Retourne true si le seek a été fait.
 	 */
@@ -1771,11 +1753,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 			// ignore decoding errors
 		}
 		return cleaned;
-	}
-
-	private extractExtension(path: string): string | null {
-		const match = path.match(/\.([a-z0-9]+)$/i);
-		return match ? match[1].toLowerCase() : null;
 	}
 
 	private extractLinkTargets(text: string, note: TFile | null): Set<string> {
@@ -2002,17 +1979,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 		});
 	}
 
-	private seedResourcePathCache() {
-		if (this.cacheSeeded) {
-			return;
-		}
-		this.cacheSeeded = true;
-		// Limiter le scan initial - ne cacher que les premiers fichiers
-		const audioFiles = this.getAudioFiles();
-		// Ne cacher que les 50 premiers fichiers pour éviter un scan complet au démarrage
-		audioFiles.slice(0, 50).forEach((file) => this.cacheResourcePathForFile(file));
-	}
-
 	private decorateMediaPlayer(player: HTMLElement) {
 		if (!player || player.dataset.utEnhanced === 'true') {
 			return;
@@ -2112,6 +2078,17 @@ export default class RecordingIndicatorPlugin extends Plugin {
 			return null;
 		}
 
+		for (const candidate of this.collectMediaSrcCandidates(media)) {
+			const file = this.getFileFromResourcePath(candidate, { allowFullScan: true });
+			if (file) {
+				return file;
+			}
+		}
+
+		return null;
+	}
+
+	private collectMediaSrcCandidates(media: HTMLMediaElement): string[] {
 		const candidates = new Set<string>();
 		if (media.currentSrc) {
 			candidates.add(media.currentSrc);
@@ -2124,61 +2101,148 @@ export default class RecordingIndicatorPlugin extends Plugin {
 				candidates.add(source.src);
 			}
 		});
+		return Array.from(candidates);
+	}
 
-		for (const candidate of candidates) {
-			const file = this.getFileFromResourcePath(candidate);
-			if (file) {
-				return file;
+	private resourceUrlsMatch(candidate: string, adapterResource: string): boolean {
+		const candidateBase = candidate.split('?')[0] ?? candidate;
+		const adapterBase = adapterResource.split('?')[0] ?? adapterResource;
+		return candidate === adapterResource || candidateBase === adapterBase;
+	}
+
+	private rememberResourcePath(resourcePath: string, file: TFile) {
+		const withoutQuery = resourcePath.split('?')[0] ?? resourcePath;
+		this.resourcePathCache.set(resourcePath, file);
+		this.resourcePathCache.set(withoutQuery, file);
+		this.cacheResourcePathForFile(file);
+	}
+
+	private matchResourceAgainstFile(resourcePath: string, file: TFile): boolean {
+		const adapterResource = this.getAdapterResourcePath(file);
+		if (!adapterResource) {
+			return false;
+		}
+		if (!this.resourceUrlsMatch(resourcePath, adapterResource)) {
+			return false;
+		}
+		this.rememberResourcePath(resourcePath, file);
+		return true;
+	}
+
+	private getLinkedAudioFilesFromOpenNotes(): TFile[] {
+		const seen = new Set<string>();
+		const files: TFile[] = [];
+		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+			const view = leaf.view;
+			if (!(view instanceof MarkdownView) || !view.file) {
+				continue;
+			}
+			const linked = this.getLinkedAudioFile(view.file);
+			if (!linked || seen.has(linked.path)) {
+				continue;
+			}
+			seen.add(linked.path);
+			files.push(linked);
+		}
+		return files;
+	}
+
+	private tryResolveFileFromResourceUrl(resourcePath: string): TFile | null {
+		const withoutQuery = resourcePath.split('?')[0] ?? resourcePath;
+		let decoded = withoutQuery;
+		try {
+			decoded = decodeURIComponent(withoutQuery);
+		} catch {
+			// garder withoutQuery tel quel
+		}
+
+		const normalized = decoded.replace(/\\/g, '/');
+		const adapter = this.app.vault.adapter as { getBasePath?: () => string };
+
+		if (typeof adapter.getBasePath === 'function') {
+			try {
+				const base = adapter.getBasePath().replace(/\\/g, '/');
+				const idx = normalized.toLowerCase().indexOf(base.toLowerCase());
+				if (idx >= 0) {
+					let rel = normalized.slice(idx + base.length);
+					if (rel.startsWith('/')) {
+						rel = rel.slice(1);
+					}
+					const abstract = this.app.vault.getAbstractFileByPath(rel);
+					if (abstract instanceof TFile) {
+						this.rememberResourcePath(resourcePath, abstract);
+						return abstract;
+					}
+				}
+			} catch {
+				// ignore
+			}
+		}
+
+		// Fallback : suffixe du path vault (ex. app://.../VaultName/folder/file.m4a)
+		const parts = normalized.split('/');
+		for (let i = 0; i < parts.length; i++) {
+			const candidatePath = parts.slice(i).join('/');
+			if (!candidatePath || !candidatePath.includes('.')) {
+				continue;
+			}
+			const abstract = this.app.vault.getAbstractFileByPath(candidatePath);
+			if (abstract instanceof TFile) {
+				this.rememberResourcePath(resourcePath, abstract);
+				return abstract;
 			}
 		}
 
 		return null;
 	}
 
-	private getFileFromResourcePath(resourcePath: string): TFile | null {
+	private getFileFromResourcePath(
+		resourcePath: string,
+		options?: { allowFullScan?: boolean }
+	): TFile | null {
 		if (!resourcePath) {
 			return null;
 		}
+
+		const allowFullScan = options?.allowFullScan === true;
+		const resourceWithoutQuery = resourcePath.split('?')[0] ?? resourcePath;
 
 		const cached = this.resourcePathCache.get(resourcePath);
 		if (cached) {
 			return cached;
 		}
 
-		const resourceWithoutQuery = resourcePath.split('?')[0] ?? resourcePath;
 		const cachedWithoutQuery = this.resourcePathCache.get(resourceWithoutQuery);
 		if (cachedWithoutQuery) {
 			this.resourcePathCache.set(resourcePath, cachedWithoutQuery);
 			return cachedWithoutQuery;
 		}
 
-		// Seed le cache si nécessaire (lazy loading)
-		this.seedResourcePathCache();
-
-		// Chercher dans le cache d'abord
 		for (const [cachedPath, file] of this.resourcePathCache.entries()) {
 			const baseCached = cachedPath.split('?')[0] ?? cachedPath;
 			if (cachedPath === resourcePath || baseCached === resourceWithoutQuery) {
-				this.resourcePathCache.set(resourcePath, file);
-				this.resourcePathCache.set(resourceWithoutQuery, file);
+				this.rememberResourcePath(resourcePath, file);
 				return file;
 			}
 		}
 
-		// Si pas trouvé dans le cache, chercher dans tous les fichiers (mais seulement si nécessaire)
-		for (const file of this.getAudioFiles()) {
-			const adapterResource = this.getAdapterResourcePath(file);
-			if (!adapterResource) {
-				continue;
+		const fromUrl = this.tryResolveFileFromResourceUrl(resourcePath);
+		if (fromUrl) {
+			return fromUrl;
+		}
+
+		for (const file of this.getLinkedAudioFilesFromOpenNotes()) {
+			if (this.matchResourceAgainstFile(resourcePath, file)) {
+				return file;
 			}
+		}
 
-			const baseResource = adapterResource.split('?')[0] ?? adapterResource;
-			this.resourcePathCache.set(adapterResource, file);
-			this.resourcePathCache.set(baseResource, file);
+		if (!allowFullScan) {
+			return null;
+		}
 
-			if (adapterResource === resourcePath || baseResource === resourceWithoutQuery) {
-				this.resourcePathCache.set(resourcePath, file);
-				this.resourcePathCache.set(resourceWithoutQuery, file);
+		for (const file of this.getAudioFiles()) {
+			if (this.matchResourceAgainstFile(resourcePath, file)) {
 				return file;
 			}
 		}
@@ -2427,12 +2491,49 @@ export default class RecordingIndicatorPlugin extends Plugin {
 	private findNoteContextForMedia(
 		media: HTMLMediaElement
 	): { note: TFile; audio: TFile } | null {
+		const srcCandidates = this.collectMediaSrcCandidates(media);
+
+		const matchLinkedNote = (note: TFile): { note: TFile; audio: TFile } | null => {
+			const linked = this.getLinkedAudioFile(note);
+			if (!linked) {
+				return null;
+			}
+			for (const candidate of srcCandidates) {
+				if (this.matchResourceAgainstFile(candidate, linked)) {
+					return { note, audio: linked };
+				}
+			}
+			return null;
+		};
+
+		const active = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (active?.file) {
+			const match = matchLinkedNote(active.file);
+			if (match) {
+				return match;
+			}
+		}
+
+		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+			const view = leaf.view;
+			if (!(view instanceof MarkdownView) || !view.file) {
+				continue;
+			}
+			if (!view.contentEl?.contains(media)) {
+				continue;
+			}
+			const match = matchLinkedNote(view.file);
+			if (match) {
+				return match;
+			}
+		}
+
+		// Dernier recours léger : reverse-lookup sans scan vault
 		const audioFile = this.getAudioFileFromMediaElement(media);
 		if (!audioFile) {
 			return null;
 		}
 
-		const active = this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (active?.file) {
 			const linked = this.getLinkedAudioFile(active.file);
 			if (linked?.path === audioFile.path) {
@@ -2458,21 +2559,8 @@ export default class RecordingIndicatorPlugin extends Plugin {
 	}
 
 	private getAudioFileFromMediaElement(media: HTMLMediaElement): TFile | null {
-		const candidates = new Set<string>();
-		if (media.currentSrc) {
-			candidates.add(media.currentSrc);
-		}
-		if (media.src) {
-			candidates.add(media.src);
-		}
-		media.querySelectorAll('source').forEach((source) => {
-			if (source instanceof HTMLSourceElement && source.src) {
-				candidates.add(source.src);
-			}
-		});
-
-		for (const candidate of candidates) {
-			const file = this.getFileFromResourcePath(candidate);
+		for (const candidate of this.collectMediaSrcCandidates(media)) {
+			const file = this.getFileFromResourcePath(candidate, { allowFullScan: false });
 			if (file && this.isAudioFile(file)) {
 				return file;
 			}
@@ -2700,29 +2788,6 @@ export default class RecordingIndicatorPlugin extends Plugin {
 		}
 		// Une seule piste dans la vue et c'est la bonne note → on la prend
 		if (all.length === 1) return all[0];
-		return null;
-	}
-
-	private getStartTimeForFile(file: TFile): Date | null {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view?.file) {
-			return null;
-		}
-
-		const metadata = this.app.metadataCache.getFileCache(view.file);
-		
-		if (metadata?.frontmatter?.audio_start_time) {
-			const parsed = this.parseStartTimeInput(metadata.frontmatter.audio_start_time);
-			if (parsed) {
-				return parsed;
-			}
-		}
-
-		const parsedFromFilename = this.parseDateFromFileName(file.basename);
-		if (parsedFromFilename) {
-			return parsedFromFilename;
-		}
-
 		return null;
 	}
 

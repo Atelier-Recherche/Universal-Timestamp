@@ -56,33 +56,6 @@ export function groupTranscriptParagraphs(
 	return paragraphs;
 }
 
-export function findParagraphIndexAt(
-	paragraphs: TranscriptParagraph[],
-	offsetSeconds: number
-): number {
-	if (paragraphs.length === 0) {
-		return -1;
-	}
-
-	for (let i = 0; i < paragraphs.length; i++) {
-		const p = paragraphs[i];
-		if (offsetSeconds >= p.start && offsetSeconds < p.stop) {
-			return i;
-		}
-	}
-
-	let closest = 0;
-	let minDist = Math.abs(paragraphs[0].start - offsetSeconds);
-	for (let i = 1; i < paragraphs.length; i++) {
-		const dist = Math.abs(paragraphs[i].start - offsetSeconds);
-		if (dist < minDist) {
-			minDist = dist;
-			closest = i;
-		}
-	}
-	return closest;
-}
-
 export function parseVibeTranscript(raw: string): TranscriptSegment[] | null {
 	let data: unknown;
 	try {
@@ -141,17 +114,6 @@ export function findSegmentIndexAt(segments: TranscriptSegment[], offsetSeconds:
 		}
 	}
 	return closest;
-}
-
-export function findSegmentAt(
-	segments: TranscriptSegment[],
-	offsetSeconds: number
-): { segment: TranscriptSegment; index: number } | null {
-	const index = findSegmentIndexAt(segments, offsetSeconds);
-	if (index < 0) {
-		return null;
-	}
-	return { segment: segments[index], index };
 }
 
 export function serializeVibeTranscript(segments: TranscriptSegment[]): string {
@@ -220,14 +182,6 @@ export class TranscriptCache {
 
 		this.cache.set(file.path, { mtime: file.stat.mtime, segments });
 		return segments;
-	}
-
-	async isVibeTranscriptFile(file: TFile): Promise<boolean> {
-		if (file.extension.toLowerCase() !== 'json') {
-			return false;
-		}
-		const segments = await this.loadSegments(file);
-		return segments !== null;
 	}
 }
 
