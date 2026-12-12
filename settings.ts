@@ -15,13 +15,13 @@ export class UniversalTimestampSettingTab extends PluginSettingTab {
 		containerEl.empty();
 		containerEl.addClass('universal-timestamp-settings');
 
-		containerEl.createEl('h2', { text: 'Horodatages universels' });
+		new Setting(containerEl).setName('Horodatages universels').setHeading();
 
 		containerEl.createEl('p', {
 			text: 'Insérez des horodatages pendant vos prises de notes puis associez-les à un enregistrement importé. Les placeholders seront transformés en liens #t=… lors de l’association.'
 		});
 
-		containerEl.createEl('h3', { text: 'Affichage' });
+		new Setting(containerEl).setName('Affichage').setHeading();
 
 		new Setting(containerEl)
 			.setName('Format des horodatages')
@@ -91,7 +91,7 @@ export class UniversalTimestampSettingTab extends PluginSettingTab {
 					})
 			);
 
-		containerEl.createEl('h3', { text: 'Notifications' });
+		new Setting(containerEl).setName('Notifications').setHeading();
 
 		new Setting(containerEl)
 			.setName('Notifications')
@@ -103,7 +103,7 @@ export class UniversalTimestampSettingTab extends PluginSettingTab {
 				})
 			);
 
-		containerEl.createEl('h3', { text: 'Transcription Vibe' });
+		new Setting(containerEl).setName('Transcription Vibe').setHeading();
 
 		new Setting(containerEl)
 			.setName('Lier les transcriptions JSON')
@@ -162,7 +162,7 @@ export class UniversalTimestampSettingTab extends PluginSettingTab {
 				})
 			);
 
-		containerEl.createEl('h3', { text: 'Lecture' });
+		new Setting(containerEl).setName('Lecture').setHeading();
 
 		new Setting(containerEl)
 			.setName('Timecode : lecture dans la note')
@@ -184,17 +184,33 @@ export class UniversalTimestampSettingTab extends PluginSettingTab {
 				})
 			);
 
-		containerEl.createEl('h3', { text: 'Conseils' });
+		new Setting(containerEl).setName('Conseils').setHeading();
 
 		const tips = containerEl.createEl('div');
-		tips.innerHTML = `
-			<ul>
-				<li>Utilisez <code>Ctrl+Shift+T</code> pour insérer un horodatage universel à tout moment.</li>
-				<li>Nommez vos fichiers audio avec leur date/heure de démarrage (ex. <code>2025-11-07 16.32.23.m4a</code>) pour pré-remplir automatiquement l'heure de début.</li>
-				<li>Pour des noms personnalisés, configurez la regex (ex. <code>T(?&lt;time&gt;\\d{6})-(?&lt;ddmmyy&gt;\\d{6})</code> ou <code>(?&lt;year&gt;\\d{4})-(?&lt;month&gt;\\d{2})-(?&lt;day&gt;\\d{2}).*?(?&lt;time_dot&gt;\\d{2}\\.\\d{2}\\.\\d{2})</code>).</li>
-				<li>Après import, lancez la commande <em>Associer un fichier audio aux horodatages</em> puis indiquez l'heure exacte de démarrage de l'enregistrement.</li>
-			</ul>
-		`;
+		const list = tips.createEl('ul');
+
+		const tipInsert = list.createEl('li');
+		tipInsert.appendText('Utilisez ');
+		tipInsert.createEl('code', { text: 'Ctrl+Shift+T' });
+		tipInsert.appendText(' (raccourci à définir dans les paramètres Obsidian) pour insérer un horodatage universel à tout moment.');
+
+		const tipName = list.createEl('li');
+		tipName.appendText('Nommez vos fichiers audio avec leur date/heure de démarrage (ex. ');
+		tipName.createEl('code', { text: '2025-11-07 16.32.23.m4a' });
+		tipName.appendText(') pour pré-remplir automatiquement l\'heure de début.');
+
+		const tipRegex = list.createEl('li');
+		tipRegex.appendText('Pour des noms personnalisés, configurez la regex (ex. ');
+		tipRegex.createEl('code', { text: 'T(?<time>\\d{6})-(?<ddmmyy>\\d{6})' });
+		tipRegex.appendText(' ou ');
+		tipRegex.createEl('code', {
+			text: '(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}).*?(?<time_dot>\\d{2}\\.\\d{2}\\.\\d{2})',
+		});
+		tipRegex.appendText(').');
+
+		const tipAssociate = list.createEl('li');
+		tipAssociate.appendText('Après import, lancez la commande ');
+		tipAssociate.createEl('em', { text: 'Associer un fichier audio aux horodatages' });
+		tipAssociate.appendText(' puis indiquez l\'heure exacte de démarrage de l\'enregistrement.');
 	}
 }
-

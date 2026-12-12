@@ -1,3 +1,3 @@
-# Universal Timestamp 1.0.4
+# Universal Timestamp 1.0.5
 
-e78b558 Prepare Obsidian store compliance: manifest, README, authorUrl
+Conformité catalogue Obsidian : `minAppVersion` 1.5.0, styles via CSS/`setCssStyles` (plus d’injection `<style>`), titres settings avec `setHeading()`, attestations GitHub sur les assets de release, assets limités à `main.js` / `manifest.json` / `styles.css`.

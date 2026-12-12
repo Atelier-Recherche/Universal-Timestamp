@@ -364,7 +364,7 @@ class TimecodeWidgetCM extends WidgetType {
 	}
 
 	toDOM(): HTMLElement {
-		const container = document.createElement('span');
+		const container = activeDocument.createElement('span');
 		container.addClass('ut-timecode-widget');
 
 		const timestamp = new Date(this.isoTime);
@@ -445,7 +445,7 @@ class TimecodeLinkActionsWidgetCM extends WidgetType {
 	}
 
 	toDOM(): HTMLElement {
-		const wrap = document.createElement('span');
+		const wrap = activeDocument.createElement('span');
 		wrap.addClass('ut-timecode-wrap', 'ut-timecode-wrap-cm');
 		const note = this.plugin.app.vault.getAbstractFileByPath(this.sourcePath);
 		if (note instanceof TFile) {
@@ -673,11 +673,9 @@ export default class UniversalTimestampPlugin extends Plugin {
 	private attachedEditors = new WeakSet<any>();
 	private resourcePathCache = new Map<string, TFile>();
 	private observedRoots = new WeakSet<Node>();
-	private styledRoots = new WeakSet<ShadowRoot>();
 	private shadowPatchApplied = false;
 	private originalAttachShadow: (typeof Element.prototype.attachShadow) | null = null;
-	private modifyTimeout: NodeJS.Timeout | null = null;
-	private pluginStartTime: number = Date.now();
+	private modifyTimeout: number | null = null;
 
 	private handleEditorChange = (cm: any, change: any, note: TFile | null) => {
 		if (!change || change.origin === 'setValue') return;
@@ -696,15 +694,13 @@ export default class UniversalTimestampPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
-		this.pluginStartTime = Date.now();
 
 		this.addSettingTab(new UniversalTimestampSettingTab(this.app, this));
 
-	this.addCommand({
-		id: 'insert-universal-timestamp',
-		name: 'Insérer un horodatage universel',
+		this.addCommand({
+			id: 'insert-timecode',
+			name: 'Insérer un horodatage universel',
 			editorCallback: (editor: Editor) => this.insertTimecode(editor),
-			hotkeys: [{ modifiers: ['Ctrl', 'Shift'], key: 't' }]
 		});
 
 		this.addCommand({
@@ -754,7 +750,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 		);
 
 		// Capture sur document pour intercepter le clic avant la navigation Obsidian
-		this.registerDomEvent(document, 'click', (e: MouseEvent) => {
+		this.registerDomEvent(activeDocument, 'click', (e: MouseEvent) => {
 			this.handleTimecodeLinkClick(e);
 		}, true);
 
@@ -762,18 +758,6 @@ export default class UniversalTimestampPlugin extends Plugin {
 			this.app.vault.on('create', (file) => {
 				if (!(file instanceof TFile) || !this.isAudioFile(file)) {
 					return;
-				}
-
-				// Ignorer les notifications pendant les 3 premières secondes après le démarrage
-				// pour éviter d'afficher des notifications pour les fichiers existants
-				const timeSinceStart = Date.now() - this.pluginStartTime;
-				const isNewFile = timeSinceStart > 3000;
-
-				if (isNewFile && this.settings.showNotifications) {
-					new Notice(
-						`Fichier audio importé : ${file.basename}. Utilisez "Associer un fichier audio aux horodatages" pour convertir vos marqueurs.`,
-						4000
-					);
 				}
 				this.cacheResourcePathForFile(file);
 			})
@@ -809,9 +793,9 @@ export default class UniversalTimestampPlugin extends Plugin {
 				}
 				// Debounce pour éviter les scans trop fréquents
 				if (this.modifyTimeout) {
-					clearTimeout(this.modifyTimeout);
+					window.clearTimeout(this.modifyTimeout);
 				}
-				this.modifyTimeout = setTimeout(() => {
+				this.modifyTimeout = window.setTimeout(() => {
 					this.clearResourceCacheForFile(file);
 					this.cacheResourcePathForFile(file);
 					this.modifyTimeout = null;
@@ -822,7 +806,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 		// Nettoyer le timeout à la désactivation
 		this.register(() => {
 			if (this.modifyTimeout) {
-				clearTimeout(this.modifyTimeout);
+				window.clearTimeout(this.modifyTimeout);
 				this.modifyTimeout = null;
 			}
 		});
@@ -1803,17 +1787,17 @@ export default class UniversalTimestampPlugin extends Plugin {
 	}
 
 	private observeMediaPlayers() {
-		if (typeof document === 'undefined' || !document.body) {
+		if (typeof activeDocument === 'undefined' || !activeDocument.body) {
 			return;
 		}
 
 		// Éviter les appels multiples
-		if (this.observedRoots.has(document)) {
+		if (this.observedRoots.has(activeDocument)) {
 			return;
 		}
 
 		this.patchAttachShadow();
-		this.observeRoot(document);
+		this.observeRoot(activeDocument);
 		this.observeExistingShadowHosts();
 	}
 
@@ -1824,12 +1808,11 @@ export default class UniversalTimestampPlugin extends Plugin {
 		}
 
 		this.observedRoots.add(root);
-		this.injectStylesIntoRoot(root);
 
 		const observer = new MutationObserver((mutations) => {
 			for (const mutation of mutations) {
 				mutation.addedNodes.forEach((node) => {
-					if (node instanceof HTMLElement) {
+					if (node.instanceOf(HTMLElement)) {
 						if (node.matches('[data-media-player]')) {
 							this.decorateMediaPlayer(node);
 						}
@@ -1851,7 +1834,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 						node.querySelectorAll<HTMLMediaElement>('audio, video').forEach((media) => {
 							this.tryAttachPlaybackSync(media);
 						});
-					} else if (node instanceof DocumentFragment) {
+					} else if (node.instanceOf(DocumentFragment)) {
 						node.querySelectorAll<HTMLElement>('[data-media-player]').forEach((child) =>
 							this.decorateMediaPlayer(child)
 						);
@@ -1877,7 +1860,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 	}
 
 	private observeExistingShadowHosts() {
-		document
+		activeDocument
 			.querySelectorAll<HTMLElement>('.mx-player-shadow-root')
 			.forEach((host) => host.shadowRoot && this.observeRoot(host.shadowRoot));
 	}
@@ -1916,69 +1899,6 @@ export default class UniversalTimestampPlugin extends Plugin {
 		});
 	}
 
-	private injectStylesIntoRoot(root: Document | ShadowRoot) {
-		if (!(root instanceof ShadowRoot)) {
-			return;
-		}
-
-		if (this.styledRoots.has(root)) {
-			return;
-		}
-
-		const style = document.createElement('style');
-		style.textContent = `
-			:host, :root {
-				--ut-associate-button-size: 32px;
-			}
-			.ut-player-enhanced {
-				position: relative;
-			}
-			.ut-associate-container {
-				position: absolute;
-				top: 8px;
-				right: 8px;
-				display: flex;
-				pointer-events: auto;
-				z-index: 40;
-			}
-			.ut-associate-button {
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				width: var(--ut-associate-button-size);
-				height: var(--ut-associate-button-size);
-				border-radius: 999px;
-				border: none;
-				background-color: var(--interactive-accent);
-				color: var(--text-on-accent);
-				cursor: pointer;
-				box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-				transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-				padding: 0;
-			}
-			.ut-associate-button:hover {
-				transform: translateY(-1px);
-				box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-				background-color: var(--interactive-accent-hover, var(--interactive-accent));
-			}
-			.ut-associate-button:focus-visible {
-				outline: 2px solid var(--text-on-accent);
-				outline-offset: 2px;
-			}
-			.ut-associate-icon svg {
-				width: 16px;
-				height: 16px;
-			}
-		`;
-
-		root.appendChild(style);
-		this.styledRoots.add(root);
-
-		this.register(() => {
-			style.remove();
-		});
-	}
-
 	private decorateMediaPlayer(player: HTMLElement) {
 		if (!player || player.dataset.utEnhanced === 'true') {
 			return;
@@ -1989,59 +1909,70 @@ export default class UniversalTimestampPlugin extends Plugin {
 			this.tryAttachPlaybackSync(media);
 		}
 
+		const doc = player.ownerDocument ?? activeDocument;
 		const computed = window.getComputedStyle(player);
 		const adjustPosition = !player.style.position && computed?.position === 'static';
 		if (adjustPosition) {
 			player.dataset.utPositionAdjusted = 'true';
-			player.style.position = 'relative';
+			player.setCssStyles({ position: 'relative' });
 		}
 
 		player.dataset.utEnhanced = 'true';
 		player.classList.add('ut-player-enhanced');
 
-		const container = document.createElement('div');
+		const container = doc.createElement('div');
 		container.classList.add('ut-associate-container');
-		container.style.position = 'absolute';
-		container.style.top = '8px';
-		container.style.left = '8px';
-		container.style.display = 'flex';
-		container.style.pointerEvents = 'auto';
-		container.style.zIndex = '40';
+		container.setCssStyles({
+			position: 'absolute',
+			top: '8px',
+			left: '8px',
+			display: 'flex',
+			pointerEvents: 'auto',
+			zIndex: '40',
+		});
 
-		const button = document.createElement('button');
+		const button = doc.createElement('button');
 		button.type = 'button';
 		button.classList.add('ut-associate-button');
 		button.setAttribute('aria-label', 'Associer les horodatages');
 		button.setAttribute('title', 'Associer les horodatages');
-		button.style.display = 'inline-flex';
-		button.style.alignItems = 'center';
-		button.style.justifyContent = 'center';
-		button.style.width = '32px';
-		button.style.height = '32px';
-		button.style.borderRadius = '999px';
-		button.style.border = 'none';
-		button.style.backgroundColor = 'var(--interactive-accent)';
-		button.style.color = 'var(--text-on-accent)';
-		button.style.cursor = 'pointer';
-		button.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.15)';
-		button.style.transition = 'transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease';
-		button.style.padding = '0';
-		button.style.pointerEvents = 'auto';
+		button.setCssStyles({
+			display: 'inline-flex',
+			alignItems: 'center',
+			justifyContent: 'center',
+			width: '32px',
+			height: '32px',
+			borderRadius: '999px',
+			border: 'none',
+			backgroundColor: 'var(--interactive-accent)',
+			color: 'var(--text-on-accent)',
+			cursor: 'pointer',
+			boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)',
+			transition: 'transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease',
+			padding: '0',
+			pointerEvents: 'auto',
+		});
 
 		button.addEventListener('mouseenter', () => {
-			button.style.transform = 'translateY(-1px)';
-			button.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.2)';
+			button.setCssStyles({
+				transform: 'translateY(-1px)',
+				boxShadow: '0 3px 10px rgba(0, 0, 0, 0.2)',
+			});
 		});
 		button.addEventListener('mouseleave', () => {
-			button.style.transform = '';
-			button.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.15)';
+			button.setCssStyles({
+				transform: '',
+				boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)',
+			});
 		});
 
-		const iconSpan = document.createElement('span');
+		const iconSpan = doc.createElement('span');
 		iconSpan.classList.add('ut-associate-icon');
-		iconSpan.style.display = 'flex';
-		iconSpan.style.alignItems = 'center';
-		iconSpan.style.justifyContent = 'center';
+		iconSpan.setCssStyles({
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'center',
+		});
 		setIcon(iconSpan, 'link');
 		button.appendChild(iconSpan);
 
@@ -2065,7 +1996,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 				container.remove();
 			}
 			if (player.dataset.utPositionAdjusted === 'true') {
-				player.style.position = '';
+				player.setCssStyles({ position: '' });
 				delete player.dataset.utPositionAdjusted;
 			}
 			delete player.dataset.utEnhanced;
@@ -2097,7 +2028,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 			candidates.add(media.src);
 		}
 		media.querySelectorAll('source').forEach((source) => {
-			if (source instanceof HTMLSourceElement && source.src) {
+			if (source.instanceOf(HTMLSourceElement) && source.src) {
 				candidates.add(source.src);
 			}
 		});
@@ -2269,12 +2200,8 @@ export default class UniversalTimestampPlugin extends Plugin {
 	}
 
 	private getAdapterResourcePath(file: TFile): string | null {
-		const adapter = this.app.vault.adapter as { getResourcePath?: (path: string) => string };
-		if (!adapter?.getResourcePath) {
-			return null;
-		}
 		try {
-			return adapter.getResourcePath(file.path);
+			return this.app.vault.getResourcePath(file);
 		} catch {
 			return null;
 		}
@@ -2397,7 +2324,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 		if (view.contentEl) {
 			collectMedia(view.contentEl, mediaElements);
 		}
-		collectMedia(document, mediaElements);
+		collectMedia(activeDocument, mediaElements);
 
 		for (const media of mediaElements) {
 			this.tryAttachPlaybackSync(media);
@@ -2655,7 +2582,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 				return;
 			}
 
-			const wrap = document.createElement('span');
+			const wrap = activeDocument.createElement('span');
 			wrap.addClass('ut-timecode-wrap');
 			linkEl.parentNode?.insertBefore(wrap, linkEl);
 			wrap.appendChild(linkEl);
@@ -2716,7 +2643,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 			});
 		};
 		
-		collectMedia(document);
+		collectMedia(activeDocument);
 		
 		for (const media of allMediaElements) {
 			const candidates = new Set<string>();
@@ -2729,7 +2656,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 			}
 			
 			media.querySelectorAll('source').forEach((source) => {
-				if (source instanceof HTMLSourceElement && source.src) {
+				if (source.instanceOf(HTMLSourceElement) && source.src) {
 					candidates.add(source.src);
 				}
 			});
@@ -2776,7 +2703,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 			if (media.currentSrc) candidates.add(media.currentSrc);
 			if (media.src) candidates.add(media.src);
 			media.querySelectorAll('source').forEach((s) => {
-				if (s instanceof HTMLSourceElement && s.src) candidates.add(s.src);
+				if (s.instanceOf(HTMLSourceElement) && s.src) candidates.add(s.src);
 			});
 			for (const src of candidates) {
 				const base = src.split('?')[0];
@@ -2792,7 +2719,8 @@ export default class UniversalTimestampPlugin extends Plugin {
 	}
 
 	private processTimecodeWidgets(element: HTMLElement, context: MarkdownPostProcessorContext) {
-		const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
+		const doc = element.ownerDocument ?? activeDocument;
+		const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
 		const nodesToProcess: { node: Text; matches: RegExpMatchArray[] }[] = [];
 
 		let node: Node | null;
@@ -2820,7 +2748,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 					fragments.push(text.substring(lastIndex, matchStart));
 				}
 
-				const widgetContainer = document.createElement('span');
+				const widgetContainer = doc.createElement('span');
 				const widget = new TimecodeWidget(
 					widgetContainer,
 					this,
@@ -2841,7 +2769,7 @@ export default class UniversalTimestampPlugin extends Plugin {
 			if (parent) {
 				for (const fragment of fragments) {
 					if (typeof fragment === 'string') {
-						parent.insertBefore(document.createTextNode(fragment), node);
+						parent.insertBefore(doc.createTextNode(fragment), node);
 					} else {
 						parent.insertBefore(fragment, node);
 					}

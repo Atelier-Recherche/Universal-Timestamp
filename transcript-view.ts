@@ -91,8 +91,8 @@ export class TranscriptView extends ItemView {
 		}
 
 		const editing =
-			!!document.activeElement?.closest('.ut-transcript-chunk[contenteditable="true"]') &&
-			this.contentEl.contains(document.activeElement);
+			!!activeDocument.activeElement?.closest('.ut-transcript-chunk[contenteditable="true"]') &&
+			this.contentEl.contains(activeDocument.activeElement);
 
 		const changed = idx !== this.activeSegmentIndex;
 		this.activeSegmentIndex = idx;
@@ -212,7 +212,7 @@ export class TranscriptView extends ItemView {
 		if (active) {
 			active.addClass('ut-transcript-chunk-active');
 			if (scroll) {
-				requestAnimationFrame(() => {
+				window.requestAnimationFrame(() => {
 					active.scrollIntoView({ block: 'center', behavior: 'smooth' });
 				});
 			}
@@ -274,7 +274,7 @@ export class TranscriptView extends ItemView {
 			ev.preventDefault();
 			const pasted = ev.clipboardData?.getData('text/plain') ?? '';
 			const clean = pasted.replace(/\s+/g, ' ').trim();
-			document.execCommand('insertText', false, clean);
+			activeDocument.execCommand('insertText', false, clean);
 		});
 
 		chunk.addEventListener('blur', () => {
@@ -367,7 +367,7 @@ export class TranscriptView extends ItemView {
 			};
 		}
 
-		requestAnimationFrame(() => {
+		window.requestAnimationFrame(() => {
 			const active = this.bodyEl?.querySelector('.ut-transcript-chunk-active');
 			active?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 		});
