@@ -1,7 +1,7 @@
 {
 	"id": "universal-timestamp",
 	"name": "Universal Timestamp",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"minAppVersion": "1.5.0",
 	"description": "Insérez des horodatages universels et associez-les à vos enregistrements externes.",
 	"author": "l'Atelier",
